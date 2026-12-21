@@ -1,0 +1,9 @@
+{
+  "appId": "io.jejemethod.mobile",
+  "appName": "JejeMethod",
+  "webDir": "www",
+  "backgroundColor": "#0b0413",
+  "ios": {
+    "contentInset": "always"
+  }
+}

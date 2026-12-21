@@ -1,0 +1,170 @@
+name: Build iOS IPA (unsigned)
+
+# Builds an UNSIGNED iPhone .ipa on a free GitHub-hosted macOS runner.
+# Sign it when installing (Sideloadly / AltStore with an Apple ID) or download
+# the artifact and re-sign with your Apple Developer certificate for
+# TestFlight / App Store distribution.
+#
+# Triggers:
+#   • Actions tab -> "Run workflow" (workflow_dispatch)
+#   • Pushing a tag like v1.0.0
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  ios-ipa:
+    name: Build unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Show Xcode / CocoaPods versions
+        run: |
+          xcodebuild -version
+          pod --version || true
+
+      - name: Add iOS platform (if not in the repo yet)
+        run: |
+          if [ ! -d ios/App ]; then
+            npx cap add ios
+          fi
+
+      - name: Sync web assets into the iOS project
+        run: npx cap sync ios
+
+      - name: Configure Info.plist (deep link scheme, permissions, display name)
+        run: |
+          set -e
+          PLIST=ios/App/App/Info.plist
+          test -f "$PLIST"
+
+          # Display name + version shown on the home screen
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName JejeMethod" "$PLIST" || \
+            /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string JejeMethod" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.0" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 1" "$PLIST" || true
+
+          # Custom URL scheme used for the native login hand-back:
+          #   jejemethod://auth/callback?ticket=<signed-ticket>
+          # (the ticket is useless without the OAuth state nonce stored in the app)
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string io.jejemethod.mobile" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string jejemethod" "$PLIST"
+
+          # The Photos picker / save sheet uses these strings in iOS prompts
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string JejeMethod lets you pick a video from your Photos library to process." "$PLIST" || \
+            /usr/libexec/PlistBuddy -c "Set :NSPhotoLibraryUsageDescription JejeMethod lets you pick a video from your Photos library to process." "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string JejeMethod saves your finished video to your Photos library." "$PLIST" || \
+            /usr/libexec/PlistBuddy -c "Set :NSPhotoLibraryAddUsageDescription JejeMethod saves your finished video to your Photos library." "$PLIST"
+
+          # No custom encryption -> avoids export compliance questions
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || \
+            /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST"
+
+          echo "Info.plist configured:"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$PLIST"
+
+      - name: Apply app icon to the iOS project
+        run: |
+          set -e
+          ICON_SET=$(find ios/App/App/Assets.xcassets -maxdepth 1 -type d -name 'AppIcon.appiconset' -print -quit)
+          if [ -z "$ICON_SET" ]; then
+            echo "AppIcon.appiconset not found under ios/App/App/Assets.xcassets"
+            find ios/App/App -maxdepth 3 -type d
+            exit 1
+          fi
+          echo "Using icon set: $ICON_SET"
+          cp assets/ios/AppIcon-1024.png "$ICON_SET/AppIcon-512@2x.png"
+          ls -la "$ICON_SET"
+
+      - name: Build app (unsigned, Release)
+        run: |
+          set -euo pipefail
+          cd ios/App
+
+          if [ -d App.xcworkspace ]; then
+            echo "Using CocoaPods workspace (App.xcworkspace)"
+            CONTAINER=(-workspace App.xcworkspace)
+          elif [ -f App.xcodeproj/project.pbxproj ]; then
+            echo "Using Swift Package Manager project (App.xcodeproj)"
+            CONTAINER=(-project App.xcodeproj)
+          else
+            echo "No Xcode project or workspace found in ios/App"
+            ls -la
+            exit 1
+          fi
+
+          COMMON=(
+            -configuration Release
+            -sdk iphoneos
+            -derivedDataPath build
+            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_REQUIRED=NO
+            CODE_SIGN_IDENTITY=""
+          )
+
+          echo "Project schemes/targets:"
+          xcodebuild "${CONTAINER[@]}" -list || true
+
+          if ! xcodebuild "${CONTAINER[@]}" -scheme App "${COMMON[@]}" build; then
+            echo "Scheme build failed — retrying with -target App"
+            xcodebuild "${CONTAINER[@]}" -target App "${COMMON[@]}" build
+          fi
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="ios/App/build/Build/Products/Release-iphoneos/App.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "App.app was not produced at $APP_PATH"
+            find ios/App/build -maxdepth 5 -name "*.app" -print || true
+            exit 1
+          fi
+
+          rm -rf dist-ipa
+          mkdir -p dist-ipa/Payload
+          cp -R "$APP_PATH" dist-ipa/Payload/App.app
+
+          # Make sure the custom URL scheme made it into the built app.
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "dist-ipa/Payload/App.app/Info.plist"
+
+          cd dist-ipa
+          zip -qry JejeMethod-unsigned.ipa Payload
+          ls -lh JejeMethod-unsigned.ipa
+          shasum -a 256 JejeMethod-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JejeMethod-unsigned-ipa
+          path: dist-ipa/JejeMethod-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07030f" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Signing in · JejeMethod</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid; place-items: center;
+      padding: 24px;
+      background: radial-gradient(120% 80% at 20% 0%, rgba(168, 85, 247, 0.28), transparent 60%),
+                  radial-gradient(120% 80% at 90% 100%, rgba(236, 72, 153, 0.22), transparent 60%),
+                  #07030f;
+      color: #f4efff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      text-align: center;
+    }
+    .box { width: 100%; max-width: 340px; }
+    .mark {
+      width: 76px; height: 76px; margin: 0 auto 20px;
+      border-radius: 22px; display: grid; place-items: center;
+      font: 900 38px/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      box-shadow: 0 16px 44px rgba(168, 85, 247, 0.45);
+    }
+    h1 { margin: 0 0 8px; font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+    p { margin: 0; color: #c9bddf; font-size: 14px; line-height: 1.55; }
+    .spinner {
+      width: 22px; height: 22px; margin: 22px auto 0;
+      border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.14);
+      border-top-color: #a855f7; border-right-color: #ec4899;
+      animation: spin 0.8s linear infinite;
+    }
+    .spinner[hidden] { display: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 100%; min-height: 50px; margin-top: 22px; padding: 0 24px;
+      border-radius: 15px; border: none;
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      color: #fff; font: 800 15px/1 inherit; text-decoration: none;
+      box-shadow: 0 12px 32px rgba(168, 85, 247, 0.4);
+      cursor: pointer;
+    }
+    .btn.alt {
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: none;
+      color: #e8deff;
+    }
+    .btn[hidden] { display: none; }
+    .hint { margin-top: 14px; font-size: 12px; color: #9486b3; }
+    .hint[hidden] { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+  </style>
+</head>
+<body>
+  <main class="box">
+    <div class="mark" aria-hidden="true">J</div>
+    <h1 id="title">Finishing Discord login…</h1>
+    <p id="msg">Please wait a moment.</p>
+    <div id="spinner" class="spinner" aria-hidden="true"></div>
+    <button id="retry" class="btn" type="button" hidden>Try again</button>
+    <a id="manual" class="btn alt" hidden>Open JejeMethod</a>
+    <p id="hint" class="hint" hidden>You can close this page after the app opens.</p>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Public client config — keep in sync with src/config.js.
+      // scripts/build.mjs fails the build if these drift from src/config.js.
+      var SUPABASE_URL = 'https://dqntdxnoumjwqaiktlxb.supabase.co';
+      var SUPABASE_ANON_KEY =
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxbnRkeG5vdW1qd3FhaWt0bHhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MDkxNjgsImV4cCI6MjEwNDk4NTE2OH0.EAArJYC2656wPe8G6YocSKTnHaMQvTuVaIvX2fZ-jAs';
+      var MOBILE_AUTH_URL = SUPABASE_URL + '/functions/v1/mobile-auth';
+      var NATIVE_CALLBACK = 'jejemethod://auth/callback';
+
+      var titleEl = document.getElementById('title');
+      var msgEl = document.getElementById('msg');
+      var spinnerEl = document.getElementById('spinner');
+      var retryEl = document.getElementById('retry');
+      var manualEl = document.getElementById('manual');
+      var hintEl = document.getElementById('hint');
+
+      // The OAuth `state` is base64url(JSON { n, native, t }) — created by the app.
+      // Only the decoded public fields are used here: the nonce is echoed inside
+      // the signed ticket and checked by the app against its stored state.
+      function readState(raw) {
+        if (!raw) return {};
+        try {
+          var padded = String(raw).replace(/-/g, '+').replace(/_/g, '/');
+          while (padded.length % 4) padded += '=';
+          var bin = atob(padded);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var text = typeof TextDecoder === 'function'
+            ? new TextDecoder().decode(bytes)
+            : decodeURIComponent(escape(bin));
+          var parsed = JSON.parse(text);
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get('code') || '';
+      var state = params.get('state') || '';
+      var error = params.get('error') || '';
+      var errorDesc = params.get('error_description') || '';
+      var stateData = readState(state);
+      var isNative = stateData.native === true;
+
+      // Hand the result to the app:
+      //   PWA    -> /#auth=<signed ticket>  or  /#auth_error=<message>
+      //   Native -> jejemethod://auth/callback?ticket=<ticket>  or  ...?error=<message>
+      // Nothing is shared through browser storage: the raw Discord code is
+      // exchanged server-side (mobile-auth "exchange") for a short-lived signed
+      // ticket bound to the app's OAuth state nonce.
+      function deliver(result) {
+        var query = new URLSearchParams();
+        if (result.ticket) query.set('ticket', result.ticket);
+        else query.set('error', result.error || 'login_failed');
+
+        if (isNative) {
+          var deepLink = NATIVE_CALLBACK + '?' + query.toString();
+          if (result.ticket) {
+            titleEl.textContent = 'Returning to JejeMethod…';
+            msgEl.textContent = 'The app should open automatically in a moment.';
+            spinnerEl.hidden = false;
+            setTimeout(function () {
+              window.location.href = deepLink;
+            }, 40);
+          } else {
+            titleEl.textContent = 'Login was not completed';
+            msgEl.textContent = result.error || 'Discord did not finish the login.';
+            spinnerEl.hidden = true;
+          }
+          manualEl.href = deepLink;
+          manualEl.textContent = result.ticket ? 'Open JejeMethod' : 'Back to JejeMethod';
+          manualEl.hidden = false;
+          hintEl.hidden = false;
+          return;
+        }
+
+        if (result.ticket) {
+          titleEl.textContent = 'Login complete';
+          msgEl.textContent = 'Taking you back to JejeMethod…';
+          window.location.replace('/#auth=' + encodeURIComponent(result.ticket));
+        } else {
+          titleEl.textContent = 'Login was not completed';
+          msgEl.textContent = result.error || 'Discord did not finish the login.';
+          window.location.replace('/#auth_error=' + encodeURIComponent(result.error || 'login_failed'));
+        }
+      }
+
+      if (error) {
+        deliver({ error: error === 'access_denied' ? 'access_denied' : (errorDesc || error) });
+        return;
+      }
+
+      if (!code) {
+        titleEl.textContent = 'Nothing to finish';
+        msgEl.textContent = 'This page is only used to complete Discord login. Open JejeMethod to sign in.';
+        spinnerEl.hidden = true;
+        return;
+      }
+
+      if (!state || !stateData.n) {
+        deliver({ error: 'Login session is invalid. Please go back and tap Continue with Discord again.' });
+        return;
+      }
+
+      function exchange() {
+        retryEl.hidden = true;
+        manualEl.hidden = true;
+        spinnerEl.hidden = false;
+        titleEl.textContent = 'Finishing Discord login…';
+        msgEl.textContent = 'Please wait a moment.';
+
+        var controller = typeof AbortController === 'function' ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, 25000) : null;
+
+        fetch(MOBILE_AUTH_URL, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ action: 'exchange', code: code, state: state }),
+          signal: controller ? controller.signal : undefined
+        })
+          .then(function (res) {
+            return res.text().then(function (text) {
+              var data = null;
+              try { data = text ? JSON.parse(text) : null; } catch (_) {}
+              return { res: res, data: data };
+            });
+          })
+          .then(function (out) {
+            if (out.res.ok && out.data && out.data.valid === true && out.data.ticket) {
+              deliver({ ticket: String(out.data.ticket) });
+              return;
+            }
+            var message = (out.data && (out.data.error || out.data.message)) ||
+              ('Could not finish Discord login (server error ' + out.res.status + ').');
+            showRetry(message);
+          })
+          .catch(function () {
+            showRetry('Could not reach the login server. Check your connection and try again.');
+          })
+          .then(function () {
+            if (timer) clearTimeout(timer);
+          });
+      }
+
+      function showRetry(message) {
+        spinnerEl.hidden = true;
+        titleEl.textContent = 'Login was not completed';
+        msgEl.textContent = message;
+        retryEl.hidden = false;
+        if (isNative) {
+          manualEl.href = NATIVE_CALLBACK + '?error=' + encodeURIComponent(message);
+          manualEl.textContent = 'Back to JejeMethod';
+          manualEl.hidden = false;
+        }
+      }
+
+      retryEl.addEventListener('click', exchange);
+      exchange();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>JejeMethod</title>
+  <meta name="description" content="JejeMethod for iPhone — encode and patch videos with the Jeje Method (Orion) right from your phone." />
+  <meta name="theme-color" content="#0b0413" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JejeMethod" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="bg-orb bg-orb-a"></div>
+    <div class="bg-orb bg-orb-b"></div>
+    <div class="bg-grid"></div>
+  </div>
+
+  <div id="bootLoader" class="boot-loader">
+    <img class="boot-logo" src="/logo.png" alt="" />
+    <div class="boot-bar"><span></span></div>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <!-- ══════════════ AUTH ══════════════ -->
+    <section id="screen-auth" class="screen screen-auth" hidden>
+      <div class="auth-brand">
+        <div class="logo-wrap">
+          <div class="logo-glow"></div>
+          <img class="app-logo" src="/logo.png" alt="JejeMethod" />
+        </div>
+        <div class="brand-kicker">IPHONE EDITION</div>
+        <h1 class="brand-name">JEJE<span>METHOD</span></h1>
+        <p class="brand-tagline">The Jeje Method — right from your iPhone.</p>
+      </div>
+
+      <div class="card auth-card">
+        <div class="auth-perks">
+          <div class="perk">
+            <span class="perk-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4z"/><path d="M9 12l2 2 4-4"/></svg>
+            </span>
+            <div>
+              <strong>Same JejeMethod API</strong>
+              <span>Optimize cloud encode + Orion patch, no PC needed.</span>
+            </div>
+          </div>
+          <div class="perk">
+            <span class="perk-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/><path d="M8 15h3"/></svg>
+            </span>
+            <div>
+              <strong>Shared weekly credits</strong>
+              <span>Use the same Discord account on your PC and iPhone.</span>
+            </div>
+          </div>
+          <div class="perk">
+            <span class="perk-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>
+            </span>
+            <div>
+              <strong>Built for iPhone</strong>
+              <span>Pick from Photos, save the finished video back to Photos.</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="btnLogin" class="btn btn-primary btn-discord" type="button">
+          <svg class="discord-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.6 1.25a18.3 18.3 0 0 0-5.5 0c-.17-.39-.4-.87-.61-1.25a.08.08 0 0 0-.08-.04c-1.71.3-3.35.81-4.89 1.52a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .09-.03c.46-.63.87-1.3 1.22-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13c.13-.1.25-.19.37-.29a.08.08 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.08.08 0 0 1 .08.01c.12.1.24.2.37.3a.08.08 0 0 1-.01.13c-.6.35-1.22.64-1.87.89a.08.08 0 0 0-.04.11c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .09.03 19.85 19.85 0 0 0 5.99-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.54-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/></svg>
+          <span id="btnLoginText">Continue with Discord</span>
+        </button>
+        <div id="authError" class="inline-error" hidden></div>
+        <p class="auth-footnote">Login uses Discord OAuth. Your iPhone is linked to your account as your mobile device — your PC keeps working too.</p>
+      </div>
+    </section>
+
+    <!-- ══════════════ MAIN SHELL ══════════════ -->
+    <div id="shell" class="shell" hidden>
+      <header class="topbar">
+        <div class="topbar-brand">
+          <img src="/logo.png" alt="" class="topbar-logo" />
+          <span class="topbar-title">JEJE<em>METHOD</em></span>
+        </div>
+        <div class="topbar-actions">
+          <button id="creditPill" class="credit-pill" type="button" aria-label="Credits and account">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l3 5-9 11L3 9l3-5z"/><path d="M3 9h18"/><path d="M12 20L8.5 9 12 4l3.5 5L12 20z"/></svg>
+            <span id="creditPillText">–</span>
+          </button>
+          <button id="btnAccount" class="avatar-btn" type="button" aria-label="Account">
+            <img id="avatarImg" alt="" hidden />
+            <span id="avatarFallback">J</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main">
+        <!-- ── PICK ── -->
+        <section id="screen-pick" class="screen">
+          <div class="hero">
+            <div class="hero-kicker">ORION METHOD · CLOUD</div>
+            <h2 class="hero-title">Jeje <span>Method</span></h2>
+            <p class="hero-sub">Pick a video from Photos. JejeMethod encodes it on the cloud encoder, patches it with Orion, and hands it back ready to save.</p>
+          </div>
+
+          <div class="flow-strip" aria-hidden="true">
+            <div class="flow-step"><span class="flow-num">1</span><span>Cloud Encode</span></div>
+            <span class="flow-arrow">›</span>
+            <div class="flow-step"><span class="flow-num">2</span><span>Orion Patch</span></div>
+            <span class="flow-arrow">›</span>
+            <div class="flow-step"><span class="flow-num">3</span><span>Save to Photos</span></div>
+          </div>
+
+          <div class="card picker-card">
+            <input id="fileInput" class="visually-hidden" type="file" accept="video/*" />
+            <button id="btnChooseVideo" class="picker-empty" type="button">
+              <span class="picker-plus">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </span>
+              <span class="picker-empty-title">Choose Video</span>
+              <span class="picker-empty-sub">Tap to pick a video from your Photos library</span>
+            </button>
+
+            <div id="filePreviewCard" class="file-preview" hidden>
+              <div class="file-video-wrap">
+                <video id="previewVideo" class="file-video" playsinline muted preload="metadata"></video>
+              </div>
+              <div class="file-info">
+                <div id="fileName" class="file-name">video.mp4</div>
+                <div id="fileMeta" class="file-meta">–</div>
+                <button id="btnChangeVideo" class="btn btn-ghost btn-small" type="button">Change video</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="pickError" class="inline-error" hidden></div>
+
+          <button id="btnRun" class="btn btn-primary btn-run" type="button" disabled>
+            <span class="run-label">Run JejeMethod</span>
+            <span class="cost-chip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l3 5-9 11L3 9l3-5z"/><path d="M3 9h18"/></svg>
+              <span id="runCost">10 credits</span>
+            </span>
+          </button>
+
+          <p class="hint-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+            <span>Cloud processing uploads the video to the JejeMethod API encoder and patch servers. Keep the app open until it finishes.</span>
+          </p>
+        </section>
+
+        <!-- ── PROGRESS ── -->
+        <section id="screen-progress" class="screen" hidden>
+          <div class="progress-head">
+            <div class="hero-kicker">CLOUD PIPELINE</div>
+            <h2 id="progressTitle" class="hero-title small">Running <span>JejeMethod</span></h2>
+          </div>
+
+          <div class="card progress-card">
+            <div class="progress-top">
+              <div class="progress-file">
+                <div id="progressFileName" class="file-name">video.mp4</div>
+                <div id="progressDetail" class="progress-detail">Starting…</div>
+              </div>
+              <div id="progressPercent" class="progress-percent">0%</div>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+              <div id="progressBarFill" class="progress-fill"></div>
+            </div>
+
+            <ol class="step-list" id="stepList">
+              <li class="step-item" data-step="optimize">
+                <span class="step-dot"></span>
+                <div class="step-body">
+                  <strong>Cloud Encode</strong>
+                  <span id="stepDetailOptimize">Optimize encoder · server-side HEVC pass</span>
+                </div>
+              </li>
+              <li class="step-item" data-step="patch">
+                <span class="step-dot"></span>
+                <div class="step-body">
+                  <strong>Orion Patch</strong>
+                  <span id="stepDetailPatch">TikTok cloud ingestion bypass · Orion</span>
+                </div>
+              </li>
+              <li class="step-item" data-step="rebrand">
+                <span class="step-dot"></span>
+                <div class="step-body">
+                  <strong>JejeMethod Signature</strong>
+                  <span id="stepDetailRebrand">Rebrand metadata to JejeMethod</span>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <p class="hint-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3L12 3z"/><path d="M12 9v5M12 17h.01"/></svg>
+            <span>Keep this screen open. Locking your phone or switching apps can pause the upload — you only lose credits when the video finishes.</span>
+          </p>
+
+          <button id="btnCancel" class="btn btn-danger-ghost" type="button">Cancel</button>
+        </section>
+
+        <!-- ── RESULT ── -->
+        <section id="screen-result" class="screen" hidden>
+          <div class="result-head">
+            <div class="result-check">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
+            </div>
+            <h2 class="hero-title small">Your video is <span>ready</span></h2>
+            <p id="resultMeta" class="result-meta">JejeMethod video · Orion</p>
+          </div>
+
+          <div class="card result-card">
+            <video id="resultVideo" class="result-video" controls playsinline preload="metadata"></video>
+            <button id="btnSave" class="btn btn-primary btn-save" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 19h16"/></svg>
+              <span>Save to Photos</span>
+            </button>
+            <div id="saveHint" class="save-hint" hidden></div>
+            <button id="btnAnother" class="btn btn-ghost" type="button">Process another video</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ══════════════ ACCOUNT SHEET ══════════════ -->
+    <div id="accountBackdrop" class="sheet-backdrop" hidden></div>
+    <aside id="accountSheet" class="sheet" aria-hidden="true" hidden>
+      <div class="sheet-handle"></div>
+      <div class="sheet-profile">
+        <div class="sheet-avatar">
+          <img id="sheetAvatarImg" alt="" hidden />
+          <span id="sheetAvatarFallback">J</span>
+        </div>
+        <div class="sheet-id">
+          <strong id="sheetName">–</strong>
+          <span id="sheetHandle">–</span>
+          <span id="sheetPlan" class="plan-chip">FREE</span>
+        </div>
+        <button id="btnCloseSheet" class="icon-btn" type="button" aria-label="Close account">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="sheet-credits">
+        <div>
+          <div class="sheet-label">CREDITS THIS WEEK</div>
+          <div class="sheet-credit-value"><span id="sheetCredits">–</span> <small>credits</small></div>
+        </div>
+        <div class="sheet-credit-note">
+          <span>1 Jeje Method = <b id="sheetCost">10</b> credits</span>
+          <span id="sheetReset">Resets weekly</span>
+        </div>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-label">REDEEM A CODE</div>
+        <div class="redeem-row">
+          <input id="redeemInput" class="text-input" type="text" placeholder="Enter code" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <button id="btnRedeem" class="btn btn-small btn-primary-solid" type="button">Redeem</button>
+        </div>
+        <div id="redeemMsg" class="redeem-msg" hidden></div>
+      </div>
+
+      <div class="sheet-links">
+        <a id="linkPlans" class="sheet-link" href="https://www.jejeinfo.xyz/" target="_blank" rel="noopener">
+          <span>Get more credits / Plans</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </a>
+        <a id="linkSupport" class="sheet-link" href="https://discord.gg/H2hyECaDXA" target="_blank" rel="noopener">
+          <span>Join the Discord support server</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </a>
+        <button id="btnLogout" class="sheet-link sheet-link-danger" type="button">
+          <span>Log out</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12H4M8 8l-4 4 4 4"/><path d="M12 4h6v16h-6"/></svg>
+        </button>
+      </div>
+      <div class="sheet-foot">Device linked as your iPhone · JejeMethod Mobile v1.0.0</div>
+    </aside>
+
+    <!-- ══════════════ LOW CREDITS MODAL ══════════════ -->
+    <div id="lowCreditsModal" class="modal-backdrop" hidden>
+      <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="lowCreditsTitle">
+        <div class="modal-badge">CREDITS</div>
+        <h3 id="lowCreditsTitle">Not enough credits</h3>
+        <p id="lowCreditsText">Jeje Method costs 10 credits.</p>
+        <p id="lowCreditsReset" class="modal-sub"></p>
+        <div class="modal-actions">
+          <a id="btnLowCreditsPlans" class="btn btn-primary" href="https://www.jejeinfo.xyz/" target="_blank" rel="noopener">Get credits</a>
+          <button id="btnLowCreditsRedeem" class="btn btn-ghost" type="button">Redeem a code</button>
+          <button id="btnLowCreditsClose" class="btn btn-text" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
