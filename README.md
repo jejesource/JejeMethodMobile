@@ -1,7 +1,7 @@
 # JejeMethod Mobile (iPhone PWA + iOS IPA)
 
 A second, separate app for the **Jeje Method** feature only — built for iPhone as
-both an installable **PWA** (hosted on Vercel) and a native **iOS app / IPA**
+both an installable **PWA** (hosted on Netlify) and a native **iOS app / IPA**
 (Capacitor wrapper). It reuses the same Supabase project and TIKQUICK APIs as the
 Windows desktop app, so credits, plans, weekly resets, redeem codes and the
 "Jeje Method" pipeline are shared between your PC and your iPhone.
@@ -121,7 +121,7 @@ jejemethod-mobile/
 │  ├─ share.js        save result: native share sheet / Web Share / download
 │  ├─ supabase.js     Edge Function + RPC fetch wrappers
 │  └─ config.js       public config (Supabase URL/anon key, API endpoints, limits)
-├─ www/               static site (deployed to Vercel)
+├─ www/               static site (deployed to Netlify)
 │  ├─ index.html, styles.css, app.js (built), logo.png, icons/, manifest.webmanifest
 │  ├─ sw.js           service worker (offline app shell; never caches /auth/*)
 │  └─ auth/callback.html   Discord OAuth callback page (PWA + native hand-back)
@@ -137,14 +137,14 @@ jejemethod-mobile/
 ├─ ios/               Capacitor iOS project (SPM, bundle id io.jejemethod.mobile)
 ├─ assets/ios/AppIcon-1024.png
 ├─ .github/workflows/ios-ipa.yml   builds unsigned IPA on GitHub Actions (macOS)
-├─ capacitor.config.json, vercel.json, package.json
+├─ capacitor.config.json, netlify.toml, package.json
 ```
 
 ---
 
 ## One-time setup
 
-You need your own accounts for Supabase, Discord, Vercel (PWA hosting) and GitHub
+You need your own accounts for Supabase, Discord, Netlify (PWA hosting) and GitHub
 (IPA build). Nothing here has been deployed for you.
 
 ### Prerequisites
@@ -180,7 +180,7 @@ With the CLI: `supabase db push` (after `supabase link --project-ref dqntdxnoumj
 In the [Discord Developer Portal](https://discord.com/developers/applications) open
 your application (or create one):
 
-- **OAuth2 → Redirects**: add `https://<your-vercel-domain>/auth/callback`
+- **OAuth2 → Redirects**: add `https://<your-netlify-site>/auth/callback`
   (and `http://localhost:4173/auth/callback` for local testing). The value must
   match exactly — scheme, host (apex vs `www`), path, no trailing slash.
 - Copy **Client ID** and **Client Secret** (OAuth2 → General). The app only asks
@@ -195,7 +195,7 @@ supabase link --project-ref dqntdxnoumjwqaiktlxb
 supabase secrets set \
   DISCORD_CLIENT_ID=... \
   DISCORD_CLIENT_SECRET=... \
-  DISCORD_REDIRECT_URI=https://<your-vercel-domain>/auth/callback \
+  DISCORD_REDIRECT_URI=https://<your-netlify-site>/auth/callback \
   TIKQUICK_API_KEY=... \
   MOBILE_SESSION_SECRET=<random 64 hex chars>
 ```
@@ -240,24 +240,34 @@ curl -i -X POST "https://dqntdxnoumjwqaiktlxb.supabase.co/functions/v1/mobile-au
 # -> HTTP/2 401  {"valid":false,"error":"Your login session has expired. Please log in with Discord again."}
 ```
 
-### 6. Deploy the PWA (Vercel)
+### 6. Deploy the PWA + callback page (Netlify)
 
-1. Push this folder to a GitHub repository.
-2. In Vercel, **Add New → Project → Import** the repository.
-   `vercel.json` already sets `buildCommand: "npm run build"`,
-   `outputDirectory: "www"`, `cleanUrls: true` (so `/auth/callback` serves
-   `auth/callback.html`), no-cache headers for `/sw.js` and `/app.js`, and the
-   manifest content type.
-3. Deploy and note the production URL (e.g. `https://jejemethod-mobile.vercel.app`).
-   Custom domains work too — use the same host everywhere.
+1. Push this folder to the GitHub repository (`main` branch).
+2. In Netlify, **Add new site → Import an existing project → GitHub** and pick
+   the repository. `netlify.toml` already sets:
+   - **Build command**: `npm run build`
+   - **Publish directory**: `www`
+   - **Node version**: 24
+   - no-cache headers for `/sw.js` and `/app.js`, `no-store` for `/auth/*`,
+     manifest content type
+   - rewrite `/auth/callback` → `/auth/callback.html` (status 200, query string
+     preserved) so Discord's redirect URI works without `.html`
+   Leave **Base directory** empty (repo root). Trigger the first deploy; later
+   pushes to `main` auto-deploy.
+3. Note the production URL (e.g. `https://jejemethodmobile.netlify.app`).
+   Custom domains work too — use the same host (apex vs `www`) everywhere.
+   If you already have a site with no deploy, click **Trigger deploy → Clear
+   cache and deploy site** after this repo is connected.
 4. Make sure `DISCORD_REDIRECT_URI` (function secret) equals
    `https://<that-domain>/auth/callback`, and that the identical URL is listed in
-   Discord → OAuth2 → Redirects. Re-run `supabase secrets set` if you set up the
-   functions before Vercel gave you a URL.
+   Discord → OAuth2 → Redirects. Re-run `supabase secrets set` and redeploy the
+   functions if you set them up before the Netlify URL existed.
 
-`www/app.js` is built by `npm run build` and is committed, so you can also deploy
-the `www/` folder to any static host. `sw.js` caches the app shell for offline
-launch; it never intercepts `/auth/*`.
+Manual alternative (no GitHub connection): from this folder run
+`npx netlify-cli deploy --prod --dir=www` after `npm run build`, or drag the
+`www/` folder onto Netlify Drop. `www/app.js` is built by `npm run build` and is
+committed, so the `www/` folder is self-contained. `sw.js` caches the app shell
+for offline launch; it never intercepts `/auth/*`.
 
 ### 7. (Optional) Re-run the native sync after web changes
 
@@ -270,7 +280,7 @@ project's bundled `public/` folder is up to date (CI also does this).
 
 ### Option A — PWA (no Apple Developer account)
 
-1. Open the Vercel URL in **Safari** on the iPhone and sign in once, or go straight
+1. Open the Netlify URL in **Safari** on the iPhone and sign in once, or go straight
    to step 2.
 2. Tap **Share → Add to Home Screen → Add**. Open the new home-screen icon.
 3. Tap **Continue with Discord**. iOS opens an in-app browser for Discord; after
@@ -408,6 +418,7 @@ npm run verify         # build + tests
 | Login button shows "Mobile login is not configured yet…" | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` or `DISCORD_REDIRECT_URI` is missing on `mobile-auth`, or the function was not redeployed after setting secrets. |
 | `?action=config` returns 503 | Same as above. |
 | Discord shows **redirect_uri mismatch** | The URL in Discord → OAuth2 → Redirects must equal `DISCORD_REDIRECT_URI` and `https://<domain>/auth/callback` exactly (no trailing slash, same apex/`www`). |
+| Netlify shows **"Page not found"** (404) on the site | No deploy published yet, or the site was created before `netlify.toml` existed. In Netlify → Site configuration → Build & deploy: connect the GitHub repo (`main`), Base directory empty, Build command `npm run build`, Publish directory `www`, then **Trigger deploy → Clear cache and deploy site**. Check the deploy log for the build output. |
 | After Discord you land on the site but are not signed in | Make sure you opened the site from the installed icon (PWA) and that the callback URL returns to the same origin. In the PWA, check that you are not still inside the in-app browser overlay; go back to the home-screen app. Re-tap Continue with Discord. |
 | "Your login session has expired. Please log in with Discord again." | 30-day session expired, `MOBILE_SESSION_SECRET` was rotated, or storage was cleared. Log in again. |
 | "Your login session does not match this account…" | The stored session belongs to a different username/device than the one sent. Log out and log in again. |

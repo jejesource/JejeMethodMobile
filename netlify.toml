@@ -1,0 +1,54 @@
+# Netlify config for JejeMethod Mobile (PWA + hosted Discord OAuth callback).
+#
+# Netlify runs `npm run build` (bundles src/ -> www/app.js and checks the
+# callback config) and publishes the static `www/` folder.
+
+[build]
+  command = "npm run build"
+  publish = "www"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# ── Headers ──────────────────────────────────────────────────────────────
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Service-Worker-Allowed = "/"
+
+[[headers]]
+  for = "/app.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+
+# The OAuth callback page carries a single-use Discord code in its query;
+# never cache it at the CDN or in the browser.
+[[headers]]
+  for = "/auth/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex, nofollow"
+
+# ── Redirects ────────────────────────────────────────────────────────────
+#
+# Discord redirects to https://<site>/auth/callback (no .html) and appends
+# ?code=...&state=...; serve the static callback page with a 200 rewrite so
+# the query string is preserved. (Also works if Netlify Pretty URLs is off.)
+
+[[redirects]]
+  from = "/auth/callback"
+  to = "/auth/callback.html"
+  status = 200
+
+[[redirects]]
+  from = "/auth/callback/"
+  to = "/auth/callback"
+  status = 301
+  force = true

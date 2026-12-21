@@ -2,7 +2,7 @@
 //
 //   npm run build && npm run dev   ->  http://localhost:4173
 //
-// Emulates Vercel's cleanUrls behaviour used in production:
+// Emulates the production Netlify routing in netlify.toml:
 //   /                 -> www/index.html
 //   /auth/callback    -> www/auth/callback.html
 //   /app.js           -> www/app.js

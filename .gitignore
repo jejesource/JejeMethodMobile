@@ -4,7 +4,6 @@ node_modules/
 .env
 .env.*
 !.env.example
-vercel/
 temp/
 dist-ipa/
 build/
@@ -19,3 +18,6 @@ ios/DerivedData/
 ios/App/App.xcworkspace/xcuserdata/
 ios/App/App.xcodeproj/xcuserdata/
 ios/App/CapApp-SPM/.build/
+
+# Netlify local state
+.netlify/
